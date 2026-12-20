@@ -1,0 +1,1277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临界光 · GARGANTUA</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme:dark;
+  --gold:#efca91;
+  --muted:#a9a9af;
+  --edge:clamp(20px,3vw,54px);
+  --bottom:clamp(20px,4.2vh,52px);
+  font:14px/1.5 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+  color:#eeeae5;
+  background:#040509;
+}
+* {box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p,dl,dd{margin:0}
+body{overflow:hidden;user-select:none}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+body.idle canvas{cursor:none}
+#loading,#notice{position:fixed;inset:48% 10% auto;text-align:center;white-space:pre-wrap;color:var(--gold)}
+#notice{inset:auto 50% calc(var(--bottom) + 73px) auto;transform:translateX(50%);width:max-content;max-width:90%;padding:9px 18px;border-radius:30px;background:#0a0c10dd;font-size:13px;pointer-events:none}
+#hud{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#02040a6b,transparent 18%,transparent 81%,#01030887)}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);display:flex;justify-content:space-between;align-items:center}
+header{top:var(--bottom)}
+footer{bottom:var(--bottom);height:56px}
+.brand,.glass,.title,#meters,button{display:flex;align-items:center}
+.brand{gap:14px;text-shadow:0 2px 10px #000}
+svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.55;width:19px;height:19px;flex:none}
+.mark{width:56px;height:50px;color:var(--gold);stroke-width:1;filter:drop-shadow(0 0 9px #f1b06835)}
+h1{font:500 24px/1.3 "Songti SC","SimSun",serif;letter-spacing:.34em}
+small{display:block;font:10px/1.65 Georgia,serif;letter-spacing:.32em;color:var(--gold);margin-top:2px}
+.glass{pointer-events:auto;border:1px solid #ffeed529;border-radius:30px;background:linear-gradient(115deg,#22232999,#0e1015bc);backdrop-filter:blur(20px);box-shadow:0 5px 25px #0003,inset 0 1px #ffffff06}
+button{font:inherit;letter-spacing:.045em;color:#e3e1de;justify-content:center;gap:9px;position:relative;cursor:pointer;white-space:nowrap;background:none;border:none;height:36px;min-width:36px;border-radius:30px;transition:background .18s,color .18s}
+button:hover{background-color:#ffffff12;color:white}
+button:focus-visible,input:focus-visible{outline:1px solid var(--gold);outline-offset:2px}
+button[aria-pressed=true],button[aria-expanded=true]{color:var(--gold);background-color:#eac4801a}
+button[data-tip]::after{opacity:0;content:attr(data-tip);position:absolute;bottom:calc(100% + 15px);padding:6px 11px;font:12px/1.5 "Microsoft YaHei UI",sans-serif;letter-spacing:.04em;border-radius:7px;color:#eee;background:#13151bef;transition:opacity .15s;pointer-events:none}
+button[data-tip]:hover::after{opacity:1;transition-delay:.45s}
+.tools button::after{top:calc(100% + 14px);bottom:auto}
+.tools{gap:4px;padding:4px 7px}
+i{display:block;width:1px;height:18px;margin:0 5px;background:#ffffff2b}
+.dock{position:absolute;left:50%;transform:translateX(-50%);gap:4px;padding:7px 11px 7px 8px}
+#pause{background:var(--gold);color:#22190e;width:40px;height:40px}
+#pause:hover{background:#ffe2b5}
+#auto{padding:0 13px;margin-left:3px}
+#auto svg,#options svg{color:var(--gold)}
+#views{min-width:106px}
+#views svg{width:14px;color:var(--muted)}
+#prev,#next{color:#bbb}
+#reset{margin-left:4px}
+#options{height:46px;padding:0 19px;gap:11px}
+#meters{gap:16px;text-shadow:0 1px 5px black;font-variant-numeric:tabular-nums}
+#meters span{display:block;letter-spacing:.15em;font-size:11px;color:#bbbcc1;margin-bottom:1px}
+#meters i{height:30px}
+#meters b,#meters em{font:19px/1.4 Georgia,serif;letter-spacing:.04em}
+#meters em{font-size:15px;color:var(--gold);font-style:italic}
+section.glass{position:absolute;right:var(--edge);bottom:calc(var(--bottom) + 72px);width:310px;padding:20px 24px;display:block;border-radius:20px;background:#101217eb;max-height:calc(100dvh - 160px - 2 * var(--bottom));overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff26 transparent}
+.title{justify-content:space-between}
+h2{font-size:17px;font-weight:500;letter-spacing:.12em}
+.close{margin-right:-9px}
+h3{margin:16px 0 11px;font-weight:400;font-size:12px;color:var(--gold);letter-spacing:.16em}
+#sliders h3:not(:first-child),#panel>h3{border-top:1px solid #ffffff17;padding-top:15px}
+label{display:flex;justify-content:space-between;font-size:13px}
+output,.status,dd{color:#cac9c8;font:13px/1.5 Consolas,monospace}
+input{appearance:none;display:block;width:100%;height:18px;cursor:pointer;margin:1px 0 6px;background:transparent}
+input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,var(--gold) var(--value),#ffffff20 var(--value));border-radius:3px}
+input::-webkit-slider-thumb{appearance:none;background:#f5deb8;border-radius:50%;width:11px;height:11px;margin-top:-4px}
+input::-moz-range-track{height:3px;background:#ffffff22}
+input::-moz-range-progress,input::-moz-range-thumb{background:var(--gold)}
+#quality{display:flex;gap:2px;background:#05070a77;padding:3px;border-radius:10px}
+#quality button{flex:auto;font-size:12px;border-radius:8px;height:30px}
+.status{display:flex;justify-content:space-between;margin-top:11px;color:var(--muted);font-size:12px}
+#presets{right:50%;transform:translateX(50%);padding:8px;width:256px}
+#presets button{width:100%;height:50px;padding:0 15px;border-radius:14px;justify-content:flex-start;gap:17px}
+#presets svg{width:45px;height:38px;color:var(--gold);stroke-width:1.2}
+kbd{margin-left:auto;font:12px Consolas;color:var(--muted)}
+#guide{top:calc(var(--bottom) + 66px);bottom:auto;width:340px}
+p{font-size:13px;color:#bdbdc4;line-height:1.85;margin:12px 0}
+dl{display:grid;grid-template-columns:1fr auto;gap:9px;padding:16px 0;border-block:1px solid #ffffff17;font-size:13px}
+dd{text-align:right;color:var(--gold)}
+@media(max-width:900px){
+  #meters{gap:10px}
+  #meters i{display:none}
+  #meters b{font-size:16px}
+  #options{font-size:0;gap:0;padding:0 13px}
+}
+@media(max-width:760px){
+  #meters{display:none}
+  footer{justify-content:flex-end}
+  .dock{left:0;transform:none}
+  #presets{right:auto;transform:none;left:var(--edge)}
+}
+@media(max-width:560px){
+  :root{--edge:12px;--bottom:16px}
+  .mark{width:38px}
+  .brand{gap:6px}
+  h1{font-size:18px}
+  small{font-size:8px}
+  .dock,.tools{gap:0;padding:4px}
+  button{min-width:30px}
+  #auto{font-size:0;gap:0;padding:0 7px}
+  #views{min-width:0;font-size:12px;gap:1px;padding:0}
+  #reset{margin:0}
+  i{margin:0 2px}
+  #options{padding:0 9px}
+  section.glass{max-width:calc(100vw - 24px);padding:15px 18px}
+}
+@media(max-width:380px){.mark,#reset,.dock i:last-of-type{display:none}}
+@media(max-height:510px){section.glass{top:10px;bottom:auto;max-height:calc(100dvh - 100px)}#guide{top:10px}}
+
+
+#echo{margin-left:auto;margin-right:12px;padding:0 17px;height:46px;color:var(--gold)}
+#hud.testing footer,#hud.testing #options{display:none}
+.echo-info{position:absolute;top:calc(var(--bottom) + 88px);left:var(--edge);text-shadow:0 1px 8px #05070a}
+.echo-info h2{font:24px "Songti SC","SimSun",serif;margin-top:9px}
+.echo-info p{color:#dad3c8;font-size:13px;line-height:1.9}
+.echo-info b{color:var(--gold);font-weight:500}
+.marker{position:absolute;border:1px solid #ffe6bc75;width:clamp(42px,10vh,102px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 2px #19141055}
+.marker span{position:absolute;color:#f9e7c5;text-shadow:0 1px 4px black;white-space:nowrap;left:50%;top:calc(100% + 8px);transform:translateX(-50%);font-size:12px;letter-spacing:.08em}
+#ray0 span{top:auto;bottom:calc(100% + 8px)}
+.timeline{display:block;position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:13px 22px;width:min(600px,94vw);border-radius:21px;background:#0e1015d9}
+.labrow{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.labrow button{font-size:13px;padding:0 12px}
+.track{position:relative;flex:1;margin:0 12px}
+#seek{margin:0}
+.track i{position:absolute;top:-2px;height:5px;background:var(--gold);pointer-events:none;margin:0}
+#labClock{width:64px;text-align:right;color:var(--gold)}
+.caption{font-size:12px;line-height:1.6;color:#b0adb0;text-align:center;margin-top:6px}
+@media(max-width:950px),(max-height:680px){.echo-info p,.caption{display:none}.echo-info{top:90px}.echo-info h2{font-size:17px}.timeline{padding:7px}.labrow button{font-size:12px;padding:0 6px}}
+@media(max-width:620px){#echo{font-size:0;padding:0 11px;gap:0;margin-right:5px}.echo-info{top:75px}.echo-info small,.marker span{display:none}.labrow{gap:0}.timeline{padding:5px}}
+@media(max-height:500px){.echo-info{display:none}}
+#routes{pointer-events:auto;height:32px;border:1px solid #ffeed53d;background:#0b1019a8;padding:0 15px;font-size:12px;color:var(--gold)}
+#routeMap{display:block;margin-top:10px;width:clamp(260px,21vw,344px);background:#0a0c11dd;padding:10px 15px 14px;border-radius:17px;color:#bcbcc3;font-size:12px;line-height:1.65}
+#routeMap svg{width:100%;height:auto;font-size:13px;stroke-width:1.3;stroke-linejoin:round}
+#routeMap div:first-of-type{color:#e9e2d7;margin-bottom:3px}
+@media(max-width:950px),(max-height:680px){#routes{margin-top:8px}#routeMap{width:250px}}
+@media(max-width:650px),(max-height:580px){#routes,#routeMap{display:none}}
+</style>
+</head>
+<body>
+<canvas id="space" aria-label="可拖动旋转、滚轮缩放的黑洞模拟"></canvas>
+<div id="loading" role="status">正在计算光线路径…</div>
+<div id="hud" hidden>
+  <header>
+    <div class="brand">
+      <svg viewBox="-32 -28 64 56" aria-hidden="true" class="mark">
+        <g transform="rotate(-22)">
+          <circle r="17" stroke-width="1.5"/><circle r="13" stroke-opacity=".45"/>
+          <path d="M-16-4C-44-2-29 5 0 5S44-2 16-4" stroke-width="1.7"/>
+          <path d="M-28 1Q0 -3 28 1M-18 2L18 2" stroke-width=".8"/>
+        </g>
+      </svg>
+      <div><h1>临界光</h1><small>GARGANTUA</small></div>
+    </div>
+    <button id="echo" aria-label="光路实验" class="glass" aria-pressed="false" title="一次闪光，两次抵达 · E"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM2 12H22"/><circle cx="12" cy="12" r="3.4" fill="#111218"/></svg>光路实验</button>
+    <nav class="tools glass" aria-label="显示与工具">
+      <button id="help" data-tip="操作指南  ?" aria-label="操作指南"></button>
+      <button id="capture" data-tip="保存画面  S" aria-label="保存画面"></button>
+      <i></i>
+      <button id="hide" data-tip="隐藏界面  H" aria-label="隐藏界面"></button>
+      <button id="full" data-tip="全屏  F" aria-label="全屏"></button>
+    </nav>
+  </header>
+  <div id="lab" hidden>
+    <div class="echo-info"><small>光路实验　 /　 SCHWARZSCHILD</small>
+      <h2>一次闪光，两次抵达</h2>
+      <p>发光区在 11.3 R<sub>g</sub> 处短暂增亮。<br>同一次闪光，沿两条弯曲光路先后到达。<br>两像中心相差 <b id="gap"></b> GM/c³。</p>
+      <button id="routes" aria-expanded="false" aria-controls="routeMap">展开光路　＋</button>
+      <aside id="routeMap" hidden class="glass">
+        <svg viewBox="0 0 320 142" role="img" aria-label="光线轨道平面，金色直接像和蓝色绕行像从同一光源抵达右方观测者">
+          <circle cx="80" cy="74" r="12" stroke-dasharray="2 3" stroke="#ffffff66"/>
+          <circle cx="80" cy="74" r="8" fill="black" stroke="#aaa9"/>
+          <path id="path0" stroke="#f4cb8e"/><path id="path1" stroke="#8cc4eb"/>
+          <circle id="origin" r="3" fill="#fff"/><circle cx="292" cy="74" r="3" fill="#fff"/>
+          <g stroke="none" fill="#e4e1db"><text x="24" y="26">发光区</text><text x="268" y="98">观测者</text>
+          <text x="110" y="27" fill="#f4cb8e" id="leg0"></text><text x="110" y="127" fill="#8cc4eb" id="leg1"></text></g>
+        </svg>
+        <div>轨道平面俯视　·　光行时以 GM/c³ 计</div>
+        <div>实心圆为视界，虚线为光子球。图上距离采用施瓦西径向坐标。</div>
+      </aside>
+    </div>
+    <div class="marker" id="ray0"><span>Ⅰ　直接像</span></div>
+    <div class="marker" id="ray1"><span>Ⅱ　绕行像</span></div>
+    <div class="timeline glass">
+      <div class="labrow">
+        <button id="playEcho" aria-label="暂停或继续"></button>
+        <button id="replay" aria-label="重新播放"></button>
+        <div class="track"><input id="seek" type="range" step=".002" aria-label="观测时刻"><i id="mark0"></i><i id="mark1"></i></div>
+        <output id="labClock"></output>
+      </div>
+      <div class="labrow">
+        <button id="first">Ⅰ　直接像</button><button id="second">Ⅱ　绕行像</button>
+        <button id="contrast" aria-pressed="true">压暗背景盘</button>
+        <button id="rate">慢放 ¼×</button>
+      </div>
+      <div class="caption">时间以直接像中心抵达为零点，单位 GM/c³。点击像名定位，拖动画面退出实验。</div>
+    </div>
+  </div>
+  <footer>
+    <div id="meters">
+      <div><span>观测距离</span><b id="rangeM"></b> <em>R<sub>g</sub></em></div>
+      <i></i>
+      <div><span>仰角</span><b id="altitude"></b></div>
+    </div>
+    <nav class="dock glass" aria-label="时间与视角">
+      <button id="pause" data-tip="暂停时间  空格" aria-label="暂停时间"></button>
+      <button id="auto" aria-pressed="false" data-tip="切换自动运镜  A">自动运镜</button>
+      <i></i>
+      <button id="prev" aria-label="上一视角"></button>
+      <button id="views" aria-expanded="false" aria-controls="presets"><span>临界掠影</span></button>
+      <button id="next" aria-label="下一视角"></button>
+      <i></i>
+      <button id="reset" data-tip="恢复初始设置  R" aria-label="恢复初始设置"></button>
+    </nav>
+    <button id="options" class="glass" aria-expanded="false" aria-controls="panel">观测参数</button>
+  </footer>
+  <section id="presets" class="glass" hidden aria-label="预设视角"></section>
+  <section id="panel" class="glass" hidden aria-label="观测参数">
+    <div class="title"><h2>观测参数</h2><button class="close" aria-label="关闭参数"></button></div>
+    <div id="sliders"></div>
+    <h3>渲染画质</h3>
+    <div id="quality"></div>
+    <div class="status"><span id="resolution"></span><span id="fps"></span></div>
+  </section>
+  <section id="guide" class="glass" hidden aria-label="操作指南">
+    <div class="title"><h2>操作指南</h2><button class="close" aria-label="关闭指南"></button></div>
+    <p>拖动星空改变视角，滚轮调节距离。双击画面切换界面。手动调整镜头会结束自动运镜。</p>
+    <dl>
+      <dt>暂停或继续盘面演化</dt><dd>空格</dd>
+      <dt>预设视角</dt><dd>1 – 5</dd>
+      <dt>旋转及缩放</dt><dd>方向键　＋ / −</dd>
+      <dt>光路实验 / 返回</dt><dd>E</dd>
+      <dt>自动运镜</dt><dd>A</dd>
+      <dt>参数面板</dt><dd>P</dd>
+      <dt>隐藏或显示界面</dt><dd>H</dd>
+      <dt>全屏</dt><dd>F</dd>
+      <dt>保存无界面画面</dt><dd>S</dd>
+      <dt>恢复初始设置</dt><dd>R</dd>
+    </dl>
+    <p>距离以引力半径 R<sub>g</sub> = GM/c² 计。仰角相对盘面测量。亮侧的气体正朝向观测者运动。</p>
+  </section>
+</div>
+<div id="notice" role="status" hidden></div>
+<script>
+/* Geometrized units G = M = c = 1. x = b/r, angle starts at past infinity.
+   x'' + x = 3 x²/b. Tables contain the whole trajectory, including the
+   outgoing branch, so every intersection uses the same lookup. */
+const Orbits = (() => {
+  const critical = Math.sqrt(27), epsilon = 0.00008;
+  const half = 1024, width = half*2, steps = 128, height = 15*steps+1;
+  const left = Math.log(critical/epsilon), right = Math.log((256-critical)/epsilon);
+
+  function impact(i) {
+    return i < half ? critical-epsilon*Math.exp(left*(1-i/(half-1)))
+                    : critical+epsilon*Math.exp(right*(i-half)/(half-1));
+  }
+  function make() {
+    const orbit = new Float32Array(width*height), end = new Float32Array(width);
+    // Regularized light time S = T + r* (up to a constant).
+    // dS/dphi=b/(1+v). Only r<=28 is needed on the outgoing branch.
+    const delay=new Float32Array(orbit.length);
+    const h = 1/steps;
+    for (let i=0; i<width; i++) {
+      const b = Math.max(0.00001,impact(i)), k = 3/b;
+      let x=0, v=1, S=0;
+      for (let j=1; j<height; j++) {
+        const a1 = x*(k*x-1);
+        const x2 = x+h*v*0.5, v2 = v+h*a1*0.5;
+        const a2 = x2*(k*x2-1);
+        const x3 = x+h*v2*0.5, v3 = v+h*a2*0.5;
+        const a3 = x3*(k*x3-1);
+        const x4 = x+h*v3, v4 = v+h*a3;
+        const a4 = x4*(k*x4-1);
+        const next = x+h*(v+2*v2+2*v3+v4)/6;
+        const c=1+v;
+        S+=h*b/6*(1/Math.max(.001,c)+2/Math.max(.001,c+h*a1*.5)+
+            2/Math.max(.001,c+h*a2*.5)+1/Math.max(.001,c+h*a3));
+        delay[j*width+i]=Math.min(600,S);
+        v += h*(a1+2*a2+2*a3+a4)/6;
+        if (next<=0 || next>=b*0.5) {
+          const limit = next<=0 ? 0 : b*0.5;
+          end[i] = (j-1+(limit-x)/(next-x))*h;
+          orbit[j*width+i] = limit;
+          break;
+        }
+        orbit[j*width+i] = x = next;
+      }
+    }
+    return {orbit,end,delay};
+  }
+  // Invert the inbound branch at the finite observer by Gauss quadrature.
+  function offset(b,r) {
+    const x=b/r;
+    let angle=0;
+    for (const [t,w] of [[.069431844,.173927423],[.330009478,.326072577],
+                           [.669990522,.326072577],[.930568156,.173927423]])
+      angle += w/Math.sqrt(1-x*x*t*t*(1-2*t/r));
+    return x*angle;
+  }
+  // On the axial segment the first table column already terminates
+  // before the first grid step. Use the regular incoming expansion there.
+  function incoming(b,a){return a*(1+a*a*(-1/6+a/(4*b)))}
+  return {incoming,make,impact,critical,epsilon,half,width,height,steps,left,right,offset};
+})();
+if (typeof module !== 'undefined') module.exports = Orbits;
+</script>
+<script>
+// Seeded, periodic textures. Channels are independent realizations with
+// different spectra. The GPU reuses them at different scales and orientations.
+function makeFields() {
+  let seed=187619;
+  const random = () => ((seed=Math.imul(1664525,seed)+1013904223>>>0) / 4294967296);
+  const N=1024, data=new Uint8Array(N*N*4);
+  function channel(c, base, gain) {
+    const layer=new Float32Array(N*N);
+    let weight=1;
+    for (let n=base; n<=N; n*=2) {
+      const grid=Float32Array.from({length:n*n},()=>random()-.5);
+      const mask=n-1;
+      for(let y=0; y<N; y++) {
+        let v=y*n/N, row=Math.floor(v), r0=row*n, r1=((row+1)&mask)*n;
+        v-=row; v=v*v*(3-2*v);
+        for(let x=0; x<N; x++) {
+          let u=x*n/N, l=Math.floor(u), r=(l+1)&mask;
+          u-=l; u=u*u*(3-2*u);
+          layer[y*N+x]+=weight*((grid[r0+l]*(1-u)+grid[r0+r]*u)*(1-v)
+                            +(grid[r1+l]*(1-u)+grid[r1+r]*u)*v);
+        }
+      }
+      weight*=gain;
+    }
+    for (let i=0; i<N*N; i++) data[i*4+c]=Math.max(0,Math.min(255,128+layer[i]*158));
+  }
+  channel(0,8,.62); channel(1,16,.68); channel(2,32,.74); channel(3,64,.68);
+  const W=4096,H=W/2,sky=new Uint8Array(W*H*4);
+  for(let i=0;i<105000;i++) {
+    const x=random()*W;
+    const y=H*random();
+    const rarity=random()**10;
+    const size=.39+.27*random()+.59*rarity, light=.12+1.5*random()**4+6*rarity;
+    const tint=random(), color=tint<.15?[1,.68,.44]:tint<.56?[.58,.76,1]:[1,.96,.87];
+    const radius=rarity>.65?10:3;
+    for(let j=Math.floor(y)-radius;j<=y+radius;j++) {
+      for(let k=Math.floor(x)-radius;k<=x+radius;k++) {
+        const d=((k-x)**2+(j-y)**2)/(size*size);
+        const flux=light*(Math.exp(-.65*d)+.027*rarity*Math.exp(-.042*d));
+        const p=((j&(H-1))*W+(k&(W-1)))*4;
+        for(let c=0;c<3;c++) sky[p+c]=Math.min(255,sky[p+c]+Math.round(52*flux*color[c]));
+      }
+    }
+  }
+  // A separate, non-tiled layer of sparse reference stars in atlas alpha.
+  for(let i=0;i<2900;i++){
+    const x=random()*W,y=(.5+Math.asin(2*random()-1)/Math.PI)*H;
+    const rarity=random()**5, sigma=.32+.27*rarity;
+    for(let j=Math.floor(y)-4;j<=y+4;j++)for(let k=Math.floor(x)-4;k<=x+4;k++){
+      const d=((k-x)**2+(j-y)**2)/(sigma*sigma);
+      const p=((j&(H-1))*W+(k&(W-1)))*4+3;
+      sky[p]=Math.min(255,sky[p]+Math.round((68+316*rarity)*(Math.exp(-.5*d)+.054*Math.exp(-.036*d))));
+    }
+  }
+  return {noise:{width:N,height:N,data},stars:{width:W,height:H,data:sky}};
+}
+</script>
+<script>
+// Reference solver for the two selected turning rays. Does not read the GPU
+// tables. q is the pericentre. z=sqrt(1-q/r) regularizes the turning point.
+const Echo = (() => {
+  const R=53, pitch=27, r=11.3, phi=2.32;
+  const inc=pitch*Math.PI/180;
+  const angle=Math.acos(Math.cos(inc)*Math.cos(phi));
+  function leg(q,to,withTime,n=256){
+    const b=q/Math.sqrt(1-2/q), h=Math.sqrt(1-q/to)/n;
+    let sum=0;
+    for(let i=0;i<=n;i++){
+      const u=(i*h)**2, x=q/(1-u);
+      const d=2/Math.sqrt(2-6/q+u*(6/q-1-2*u/q));
+      sum+=d*(withTime?x*x/(b*(1-2/x)):1)*(i===0||i===n?1:i%2?4:2)
+    }
+    return sum*h/3
+  }
+  function solve(sweep,sign){
+    let lo=3,hi=r;
+    for(let i=0;i<50;i++){
+      const q=(lo+hi)/2;
+      if(leg(q,R,false)+leg(q,r,false)>sweep)lo=q;
+      else hi=q;
+    }
+    const q=(lo+hi)/2, b=q/Math.sqrt(1-2/q);
+    const travel=leg(q,R,true,1024)+leg(q,r,true,1024);
+    const sin=b*Math.sqrt(1-2/R)/R;
+    const scale=sign*sin/(Math.sqrt(1-sin*sin)*.46*Math.sin(angle));
+    return {q,b,sweep,travel,delay:travel-R-2*Math.log(R-2),
+      x:scale*Math.sin(phi),y:scale*Math.sin(inc)*Math.cos(phi)}
+  }
+  const paths=[solve(angle,1),solve(2*Math.PI-angle,-1)];
+  // Equal-scale coordinate-plane inset. Integrate angular increments on
+  // both sides of the pericentre. These points are not animation keyframes.
+  function trace(ray){
+    const sign=ray.sweep>Math.PI?-1:1,q=ray.q;
+    const a=-Math.sqrt(1-q/R),end=Math.sqrt(1-q/r),h=(end-a)/512;
+    const points=[];
+    let theta=0;
+    for(let i=0;i<=512;i++){
+      const z=a+h*i, distance=q/(1-z*z);
+      points.push([distance*Math.cos(theta),distance*Math.sin(theta)]);
+      const u=(z+h*.5)**2;
+      theta+=sign*h*2/Math.sqrt(2-6/q+u*(6/q-1-2*u/q));
+    }
+    return points;
+  }
+  const gap=paths[1].delay-paths[0].delay;
+  return {R,pitch,r,phi,paths,gap,trace,begin:paths[0].delay-9,end:paths[1].delay+9};
+})();
+if(typeof module!=='undefined')module.exports=Echo;
+</script>
+<script>
+const sceneShader = `#version 300 es
+precision highp float;
+precision highp sampler2D;
+in vec2 uv;
+out vec4 pixel;
+uniform sampler2D paths, stops, times, field, stars;
+uniform vec2 size;
+uniform float echoMode, arrival;
+uniform float distanceM, pitch, yaw, clockT, doppler, turbulence, starLight, heat, density, roll;
+const float PI=3.141592654, TAU=2.*PI, bc=${Orbits.critical};
+const float eps=${Orbits.epsilon};
+const vec2 table=vec2(${Orbits.width}.,${Orbits.height}.);
+
+float angleAt(float b,float R) {
+  vec4 t=vec4(.069431844,.330009478,.669990522,.930568156);
+  float x=b/R;
+  return x*dot(vec4(.173927423,.326072577,.326072577,.173927423),
+               inversesqrt(1.-x*x*t*t*(1.-2.*t/R)));
+}
+vec2 rotate2(vec2 p,float a) {
+  float c=cos(a), s=sin(a);
+  return vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+}
+vec4 noiseAt(vec2 p,float lod) { return textureLod(field,p,lod)-.5; }
+
+// Longitude is periodic. Use explicit gradients to avoid a dark meridian and
+// filter the star atlas much more strongly along compressed rays.
+vec3 sky(vec3 d) {
+  vec2 st=vec2(atan(d.x,d.z)/TAU,asin(clamp(d.y,-1.,1.))/PI)+.5;
+  vec2 dx=dFdx(st), dy=dFdy(st);
+  dx.x-=round(dx.x); dy.x-=round(dy.x);
+  float anchor=textureGrad(stars,st,dx,dy).a;
+  anchor*=.49*anchor;
+  // Periodic angular maps with a sphere-continuous displacement break
+  // the exact quarter-turn symmetry. Keep both longitude seams seamless.
+  vec2 shift=.117*d.xz+.051*sin(d.zy*4.);
+  vec2 p=st*3.+shift;
+  vec3 points=textureGrad(stars,p,3.*dx+dFdx(shift),3.*dy+dFdy(shift)).rgb;
+  vec3 e=d.zxy;
+  vec2 f=vec2(atan(e.x,e.z)/TAU,asin(clamp(e.y,-1.,1.))/PI);
+  vec2 fx=dFdx(f),fy=dFdy(f);
+  fx.x-=round(fx.x);fy.x-=round(fy.x);
+  vec3 small=textureGrad(stars,7.*f+.371-shift,7.*fx-dFdx(shift),7.*fy-dFdy(shift)).rgb;
+  points*=1.-smoothstep(.82,.99,abs(d.y));
+  small*=1.-smoothstep(.82,.99,abs(e.y));
+  vec3 g=d;
+  g.xy=rotate2(g.xy,-.48); g.yz=rotate2(g.yz,.09);
+  vec2 q=vec2(atan(g.z,g.x)/TAU,g.y*.31);
+  vec4 a=noiseAt(q,1.);
+  vec4 m=noiseAt(q*vec2(3.,4.)+.045*a.xy,1.);
+  vec4 n=noiseAt(10.*q+.1*m.yz,1.);
+  float cloud=a.x*.86+a.y*.57+.36*m.x+.25*m.z+.14*n.y;
+  float stripe=exp(-4.2*abs(g.y+.08*a.x));
+  float dust=exp(-16.*abs(g.y+.12*a.y+.055*m.x));
+  float gas=exp(4.1*cloud+1.12*n.z)*stripe*(1.-.89*dust);
+  float ridges=exp(-7.*abs(g.y+.13*a.y+.066*m.x+.03*n.y));
+  vec3 haze=mix(vec3(.016,.036,.061),vec3(.042,.026,.02),smoothstep(-.3,.45,a.x+m.y)) * gas;
+  haze+=vec3(.007,.014,.027)*ridges*exp(3.4*m.z+1.4*n.w);
+  return vec3(.0009,.0016,.003) + starLight*(haze+points*(.14+.24*stripe)+small*(.10+.39*stripe)+anchor*vec3(.83,.9,1.12));
+}
+
+// Blend two advected patches as their local shear builds up. At an epoch
+// boundary the new patch enters at zero weight, avoiding an angular reset.
+vec4 swirls(float r,float phi,float epoch,float lod,float localT) {
+  float w=pow(6./r,1.5);
+  float u=.137+phi/TAU-localT*.068*w+epoch*.381966;
+  float v=log(r/6.)+.337;
+  vec4 a=noiseAt(vec2(u*2.+v*.25,v*.82+epoch*.23),lod-.5);
+  float bend=(a.x*.044+a.y*.017)*turbulence;
+  vec4 b=noiseAt(vec2(u-v*.17,v*1.57+bend*2.),lod+.38);
+  vec4 c=noiseAt(vec2(3.*u+.024*b.r,v*2.85+bend*3.+.021*b.g),lod+1.22);
+  return vec4(a.x+.36*a.z,b.y+.45*b.a,c.z+.55*c.g,b.x);
+}
+// Finite-lived arcs in comoving coordinates. Differential rotation
+// shears the two edges at different rates. A cooler wake follows the ridge.
+float filaments(float r,float phi,float time,vec4 eddy) {
+  float response=0.;
+  for(int i=0;i<7;i++){
+    float id=float(i);
+    float life=23.+2.7*id;
+    float p=time/life+id*.618034;
+    float age=fract(p);
+    float seed=mod(floor(p)*11.73+id*27.14,618.);
+    float center=7.35+mod(id*5.31+floor(p)*2.718,10.4)-.8*age;
+    float y=(r-center)/center;
+    float w=.068*pow(6./r,1.5);
+    float dt=(age-.39)*life;
+    float theta=phi-TAU*(fract(seed*.371)+w*dt)+y*3.2;
+    float q=(y+.025*eddy.x+.019*sin(2.*theta+seed))/(.045+.071*age);
+    float arc=(1.-cos(theta))/(.065+.21*age);
+    float weight=smoothstep(0.,.31,age)*(1.-smoothstep(.48,1.,age));
+    float ridge=exp(-.5*q*q-arc);
+    float wake=exp(-.34*(q-1.68)*(q-1.68)-.64*arc);
+    response+=weight*(ridge*1.84-wake*.83);
+  }
+  return response;
+}
+vec4 disk(float r,float phi,float lambda,float lod,float time) {
+  float v=log(r/6.)+.337;
+  float phase=time/9.+.76*sin(4.6*v+.3);
+  float epoch=floor(phase), localT=fract(phase)*9.;
+  float m=smoothstep(0.,1.,fract(phase));
+  vec4 eddy=mix(swirls(r,phi,epoch,lod,localT),swirls(r,phi,epoch+1.,lod,localT-9.),m)
+             *inversesqrt(1.-2.*m*(1.-m));
+  float plume=filaments(r,phi,time,eddy);
+  vec4 bands=noiseAt(vec2(phi/TAU+.28-.008*time,v*3.2),lod+1.5);
+  float layers=noiseAt(vec2(.63,v*4.2+.012*eddy.x),lod+1.9).z;
+  float flicker=eddy.x*.84+eddy.y*1.18+eddy.z*.78+eddy.w*.41;
+  vec4 knots=noiseAt(vec2(phi*8./TAU-.078*time,v*.89+.035*eddy.x),lod-.25);
+  flicker+=.42*knots.x+.26*knots.z;
+  float modulation=exp(clamp(turbulence*(1.34*flicker+.94*layers+plume)+1.13*bands.y,-2.8,2.4));
+  float inner=smoothstep(4.5,6.3,r);
+  float outer=1.-smoothstep(14.,28.,r);
+  float f=pow(6./r,3.)*(1.-sqrt(5.5/max(r,6.)))/.074;
+  float red=sqrt((1.-3./r)/(1.-2./distanceM));
+  float g=red/(1.-doppler*lambda/(r*sqrt(r)));
+  float temp=pow(f,.25)*g*heat*pow(modulation,.10);
+  vec3 tint=mix(vec3(1.,.103,.019),vec3(1.,.42,.116),smoothstep(.29,.9,temp));
+  tint=mix(tint,vec3(1.,.93,.81),smoothstep(.82,1.42,temp));
+  tint=mix(tint,vec3(.70,.84,1.),smoothstep(1.41,2.,temp));
+  float power=1.38*pow(f,1.52)*pow(g,3.06)*modulation;
+  power/=1.+.069*power;
+  float opacity=inner*outer*clamp(.56+.32*modulation,0.,1.);
+  vec3 emission=tint*power;
+  if(echoMode>0.){
+    // One world tube, sampled at each intersection's own emission time.
+    float dt=time/.15925;
+    float dr=(r-${Echo.r})/.84;
+    float dphi=phi-${Echo.phi}-dt/(r*sqrt(r));
+    float pulse=exp(-.5*dr*dr-(1.-cos(dphi))/.0121-.5*dt*dt/2.25);
+    emission*=echoMode>1.5?.055:1.;
+    emission+=vec3(.76,.93,1.)*pulse*12.*pow(g,3.15);
+  }
+  return vec4(emission,opacity);
+}
+
+void main() {
+  vec2 pos=rotate2((uv-.5)*size/min(size.y,size.x*1.12),roll);
+  float rho=max(length(pos),1.e-7);
+  vec2 xy=pos/rho;
+  float slope=rho*.46;
+  float b=max(.0001,distanceM*slope*inversesqrt((1.+slope*slope)*(1.-2./distanceM)));
+  float db=max(fwidth(b),.0001);
+  float key=log(max(1.,abs(b-bc)/eps));
+  float col=b<bc ? ${Orbits.half-1}.*(1.-key/${Orbits.left})
+                 : ${Orbits.half}. + ${Orbits.half-1}.*key/${Orbits.right};
+  float u=(col+.5)/table.x;
+  float start=angleAt(b,distanceM), finish=textureLod(stops,vec2(u,.5),0.).r;
+  float span=finish-start;
+  float time0=textureLod(times,vec2(u,(start*${Orbits.steps}.+.5)/table.y),0.).r;
+  float sp=sin(pitch), cp=cos(pitch);
+  vec3 eye=vec3(0.,sp,cp), side=vec3(xy.x,xy.y*cp,-xy.y*sp);
+  vec3 farRay=eye*cos(span)+side*sin(span);
+  farRay.xz=rotate2(farRay.xz,-yaw);
+  vec3 bg=sky(farRay)*smoothstep(.0,2.5,(b-bc)/db);
+  float lambda=-b*cp*xy.x;
+  // Intersect y/r = A cos(t-delta) with an equatorial wedge.
+  float amp=length(vec2(sp,side.y));
+  float mid=atan(-sp,side.y+1.e-9);
+  mid=mod(mid+.5*PI,PI)-.5*PI;
+  const float thickness=.007;
+  float halfArc=asin(min(1.,thickness/max(amp,.00001)));
+  vec3 radiance=vec3(0.);
+  float trans=1.;
+  float pixelSpan=.46*distanceM/min(size.y,size.x*1.12);
+  float crossing=abs(sp*xy.x*cp)/max(amp*amp,.00001);
+  float footprint=pixelSpan/max(b,.5);
+  float deflection=length(vec2(dFdx(span),dFdy(span)));
+  float grazing=1.-smoothstep(.007,.04,abs(sp));
+  float spacing=mix(.084,.017*clamp(b*.1,.08,1.),grazing);
+  // Clip near-radial rays to the material before sampling. They have
+  // no turning point. Sample uniformly in approximate inverse radius.
+  float entry=0.;
+  if(b<4.5){
+    float blend=1.-smoothstep(1.5,4.45,b);
+    entry=(angleAt(b,28.)-start)*blend;
+    span=mix(span,min(span,angleAt(b,4.5)-start),blend);
+  }
+  spacing=min(spacing,b*mix(.0024,.010,smoothstep(1.5,8.,b)));
+  for(int order=0;order<6;order++) {
+    float center=mid+float(order)*PI;
+    float low=max(center-halfArc,entry), high=min(center+halfArc,span);
+    if(low>=span || trans<.015) break;
+    if(high<=low) continue;
+    // A central sample and symmetric neighbours with smoothly vanishing
+    // weights. A discrete change of quadrature order would draw stripes.
+    float radius=(high-low)*.5;
+    float origin=(high+low)*.5;
+    float gap=max(spacing,radius/88.5);
+    int pairs=int(min(88.,ceil(max(0.,radius/gap-.5))));
+
+    for(int i=-pairs;i<=pairs;i++) {
+      if(trans<.009)break;
+      float left=max(-radius,(float(i)-.5)*gap);
+      float right=min(radius,(float(i)+.5)*gap);
+      float dt=right-left;
+      float t=origin+.5*(right+left);
+      float a=start+t;
+      vec2 lookup=vec2(u,(a*${Orbits.steps}.+.5)/table.y);
+      float x=b<.1 ? a*(1.+a*a*(-1./6.+a/(4.*b))) : textureLod(paths,lookup,0.).r;
+      float r=b/max(x,1.e-7);
+      if(r<=4.5 || r>=28.) continue;
+      vec3 hit=eye*cos(t)+side*sin(t);
+      float phi=atan(hit.x,hit.z)+yaw;
+      float tangent=sqrt(max(0.,1./(x*x)-1.+2./r));
+      float stretch=1.+min(32.,tangent*(crossing+max(0.,t-2.)*.95));
+      float outgoing=smoothstep(.44,.61,(start+t)/finish);
+      float lod=clamp(log2((footprint*stretch+.36*tangent*outgoing*deflection)*525.),0.,5.8);
+      float delay=textureLod(times,lookup,0.).r-time0-r-2.*log(r-2.);
+      vec4 material=disk(r,phi,lambda,lod,(echoMode>0.?arrival*.15925:clockT)-delay*.15925);
+      float h=abs(hit.y)/thickness;
+      float thin=mix(1.,.035+.965*(1.-smoothstep(7.,19.,r)),grazing);
+      float depth=density*thin*material.a*dt*(r/b)*max(.0,1.-h*h)/thickness;
+      float alpha=1.-exp(-depth);
+      radiance+=trans*alpha*material.rgb;
+      trans*=1.-alpha;
+    }
+  }
+  // A filtered proxy for unresolved higher-order images at the critical curve.
+  float lineWidth=max(.006,.54*pixelSpan);
+  float ring=exp(-.5*pow(abs(b-bc)/lineWidth,2.))*.012/lineWidth;
+  ring*=(.63+.37*abs(xy.y*cp))*(echoMode>1.5?.055:1.);
+  vec3 rim=mix(vec3(1.,.41,.12),vec3(1.,.83,.55),.5-.5*xy.x*cp*doppler);
+  radiance+=trans*(bg+rim*ring*(1.55-.82*xy.x*cp*doppler)*min(1.,density));
+  pixel=vec4(sqrt(min(radiance,vec3(16.)))*.25,1.);
+}`;
+</script>
+<script>
+const vertexShader = `#version 300 es
+out vec2 uv;
+void main(){
+  uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+  gl_Position=vec4(uv*2.-1.,0.,1.);
+}`;
+
+const post = `#version 300 es
+precision highp float;
+in vec2 uv;
+out vec4 pixel;
+uniform sampler2D base, blur;
+uniform vec2 delta;
+uniform float exposure, bloom;
+vec3 read(vec3 c) { return c*c*16.; }
+vec3 tap(vec2 offset) { return read(texture(blur,uv+delta*offset).rgb); }
+vec3 tent(){
+  return (tap(vec2(0.,1.))+tap(vec2(0.,-1.))+tap(vec2(1.,0.))+tap(vec2(-1.,0.)))*.125
+    +(tap(vec2(.61,.61))+tap(vec2(.61,-.61))+tap(vec2(-.61,.61))+tap(vec2(-.61,-.61)))*.125;
+}
+`;
+const reduceShader = post+`
+void main(){
+  vec3 x=(tap(vec2(-1.,1.))+tap(vec2(1.,-1.))+tap(vec2(1.))+tap(vec2(-1.)))*.25;
+  pixel=vec4(sqrt(x)*.25,1.);
+}`;
+const expandShader = post+`
+void main(){
+  vec3 x=read(texture(base,uv).rgb);
+  pixel=vec4(sqrt(x*.204+tent()*.796)*.25,1.);
+}`;
+const finishShader = post+`
+vec3 film(vec3 x){
+  return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);
+}
+void main(){
+  vec3 c=read(texture(base,uv).rgb);
+  vec3 light=tent();
+  vec2 p=uv-.5;
+  c=(c+bloom*light*vec3(1.,.88,.76))*exposure*(1.-.84*dot(p,p));
+  c=pow(film(c),vec3(.454545));
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  pixel=vec4(c+grain*.013,1.);
+}`;
+
+function makeRenderer(canvas) {
+  const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'});
+  if(!gl) throw Error('无法启动 WebGL 2。请在 Chrome 或 Edge 中开启图形加速并重启浏览器。');
+  gl.disable(gl.DITHER);
+  const floatLinear=gl.getExtension('OES_texture_float_linear');
+  const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
+  function compile(type,src) {
+    const sh=gl.createShader(type);
+    gl.shaderSource(sh,src);
+    gl.compileShader(sh);
+    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  const vs=compile(gl.VERTEX_SHADER,vertexShader);
+  function program(src) {
+    const p=gl.createProgram(), fs=compile(gl.FRAGMENT_SHADER,src);
+    gl.attachShader(p,vs); gl.attachShader(p,fs); gl.linkProgram(p);
+    gl.deleteShader(fs);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p));
+    const loc={};
+    for(let i=0;i<gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i++){
+      const name=gl.getActiveUniform(p,i).name;
+      loc[name]=gl.getUniformLocation(p,name);
+    }
+    return {p,loc};
+  }
+  const scene=program(sceneShader), down=program(reduceShader),
+        up=program(expandShader), present=program(finishShader);
+  const T=gl.TEXTURE_2D;
+  function texture(width,height,data=null,scalar=false,tile=false) {
+    const tex=gl.createTexture();
+    gl.bindTexture(T,tex);
+    const internal=scalar?(floatLinear?gl.R32F:gl.R16F):gl.RGBA8;
+    gl.texImage2D(T,0,internal,width,height,0,scalar?gl.RED:gl.RGBA,scalar?gl.FLOAT:gl.UNSIGNED_BYTE,data);
+    gl.texParameteri(T,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,tile?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+    gl.texParameteri(T,gl.TEXTURE_WRAP_S,tile?gl.REPEAT:gl.CLAMP_TO_EDGE);
+    gl.texParameteri(T,gl.TEXTURE_WRAP_T,tile?gl.REPEAT:gl.CLAMP_TO_EDGE);
+    if(tile) {
+      gl.generateMipmap(T);
+      if(anisotropy && width!==height)
+        gl.texParameterf(T,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
+          Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    }
+    return {tex,width,height};
+  }
+  function lookup(){
+    const {orbit,end,delay}=Orbits.make(), {noise,stars}=makeFields();
+    const tile=f=>texture(f.width,f.height,f.data,false,true);
+    return {paths:texture(Orbits.width,Orbits.height,orbit,true),
+      times:texture(Orbits.width,Orbits.height,delay,true),
+      stops:texture(Orbits.width,1,end,true),field:tile(noise),stars:tile(stars)};
+  }
+  const tables=lookup();
+  function surface(w,h) {
+    const t=texture(w,h);
+    t.fbo=gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,T,t.tex,0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)
+      throw Error('显存不足，请缩小窗口后重试。');
+    return t;
+  }
+  let levels=[], blend=[];
+  function resize(w,h) {
+    if(levels.length && canvas.width===w && canvas.height===h) return;
+    for(const t of [...levels,...blend]) {
+      gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo);
+    }
+    canvas.width=w; canvas.height=h;
+    levels=[surface(w,h)]; blend=[];
+    for(let i=1;i<=7;i++) {
+      w=Math.max(1,w>>1); h=Math.max(1,h>>1);
+      levels.push(surface(w,h));
+      if(i!==7) blend.push(surface(w,h));
+    }
+  }
+  function pass(shader,target,textures,uniforms) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target.fbo||null);
+    gl.viewport(0,0,target.width,target.height);
+    gl.useProgram(shader.p);
+    let unit=0;
+    for(const [key,t] of Object.entries(textures)) {
+      gl.activeTexture(gl.TEXTURE0+unit);
+      gl.bindTexture(T,t.tex); gl.uniform1i(shader.loc[key],unit++);
+    }
+    for(const [key,v] of Object.entries(uniforms)) {
+      if(Array.isArray(v)) gl.uniform2fv(shader.loc[key],v);
+      else gl.uniform1f(shader.loc[key],v);
+    }
+    gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  function draw({exposure,bloom,...settings}) {
+    const base=levels[0];
+    pass(scene,base,tables,{size:[base.width,base.height],...settings});
+    let blur=base;
+    for(let i=1;i<levels.length;i++) {
+      pass(down,levels[i],{blur},{delta:[.72/blur.width,.72/blur.height]});
+      blur=levels[i];
+    }
+    for(let i=blend.length-1;i>=0;i--) {
+      pass(up,blend[i],{base:levels[i+1],blur},{delta:[1.67/blur.width,1./blur.height]});
+      blur=blend[i];
+    }
+    pass(present,canvas,{base,blur},{delta:[1./blur.width,1./blur.height],exposure,bloom});
+  }
+  return {resize,draw};
+}
+</script>
+<script>
+// Sampling is active only while submitting a continuous stream of draws.
+// The camera and the simulation have separate clocks.
+const Motion = (() => {
+  function meter() {
+    let start, count, good;
+    function reset(){ start=undefined; count=good=0 }
+    reset();
+    function tick(now,active,adaptive,scale){
+      if(!active){reset(); return {text:'静止',scale}}
+      if(start===undefined){start=now;return}
+      count++;
+      if(now-start<1000)return;
+      const fps=count*1000/(now-start);
+      count=0;start=now;
+      if(adaptive){
+        good=fps>56 ? good+1 : 0;
+        if(fps<43 && scale>.6){scale=Math.max(.6,scale-.1);reset()}
+        if(good>=5 && scale<1){scale=Math.min(1,scale+.05);reset()}
+      }
+      return {text:Math.round(fps)+' FPS',scale}
+    }
+    return {tick,reset}
+  }
+  // Each pair of equal poses is a deliberate hold. The pass through zero
+  // altitude keeps distance, azimuth and roll locked.
+  const shots=[
+    [0,  94, 24,   0, -11],
+    [13, 94, 24,   0, -11],
+    [35, 65,  7,  25,  -5],
+    [41, 65,  7,  25,  -5],
+    [64, 65, -8,  25,  -5],
+    [72, 65, -8,  25,  -5],
+    [91, 72,-18,  56,  12],
+    [104,72,-18,  56,  12],
+    [133,134,-8, 101,  17],
+    [159,112,19, 143,   5],
+    [184,90, 54, 183, -13],
+    [201,90, 54, 183, -13],
+    [234,47, 10, 245,  -9],
+    [246,47, 10, 245,  -9],
+    [290,94, 24, 360, -11]
+  ];
+  function between(a,b,t){
+    const m=t*t*t*(10+t*(-15+6*t));
+    return a.map((x,i)=>x+(b[i]-x)*m)
+  }
+  function pose(initial,s){
+    const start=[initial.distanceM,initial.pitch,initial.yaw,initial.roll];
+    const first=shots[0].slice(1);first[2]+=initial.yaw;
+    if(s<14)return between(start,first,s/14);
+    s-=14;
+    const duration=shots.at(-1)[0], laps=Math.floor(s/duration);
+    s%=duration;
+    let i=1;
+    while(shots[i][0]<s)i++;
+    const a=shots[i-1],b=shots[i];
+    const p=between(a.slice(1),b.slice(1),(s-a[0])/(b[0]-a[0]));
+    p[2]+=initial.yaw+360*laps;
+    return p
+  }
+  return {meter,pose}
+})();
+if(typeof module!=='undefined')module.exports=Motion;
+</script>
+<script>
+'use strict';
+
+const icons={
+  help:'<circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.65 2.65 0 1 1 4 2.3Q12 12 12 13.5M12 16.8h.01"/>',
+  capture:'<path d="M5 6.5h2L9 4h6l2 2.5h2A2.5 2.5 0 0 1 21.5 9v8a2.5 2.5 0 0 1-2.5 2.5H5A2.5 2.5 0 0 1 2.5 17V9A2.5 2.5 0 0 1 5 6.5Z"/><circle cx="12" cy="12.6" r="4"/>',
+  hide:'<path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3.3"/>',
+  full:'<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>',
+  exit:'<path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/>',
+  pause:'<path d="M8.6 6v12m6.8 0V6" stroke-width="3.6"/>',
+  play:'<path d="M7 5v14l12-7Z" fill="currentColor"/>',
+  auto:'<g transform="rotate(-33 12 12)"><ellipse cx="12" cy="12" rx="11" ry="5.3"/><circle fill="currentColor" cx="12" cy="12" r="1.8"/><circle fill="currentColor" cx="19" cy="8" r="1.45"/></g>',
+  prev:'<path d="m14.5 6-6 6 6 6"/>',next:'<path d="m9.5 6 6 6-6 6"/>',
+  views:'<path d="m6 15 6-6 6 6"/>',
+  reset:'<path d="M4 10a8.5 8.5 0 1 1 .7 6M4 4v6h6"/>',
+  options:'<path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/>',
+  close:'<path d="m6 6 12 12M18 6 6 18"/>'
+};
+const presets=[
+  ['临界掠影',62,3.3,0,-6.4],
+  ['高轨俯瞰',96,58,57,18],
+  ['光环特写',36,9,115,-14],
+  ['盘下回望',72,-17,202,12],
+  ['深空远眺',143,24,303,-24]
+];
+const controls=[
+  ['时间倍率','speed',.05,3,.05,1,'×'],
+  ['多普勒效应','doppler',0,1,.01,.82],
+  ['盘面光学厚度','density',0,2,.01,.76],
+  ['湍流强度','turbulence',0,1.6,.01,1.16],
+  ['色温倍率','heat',.6,1.5,.01,1.08,'×'],
+  ['曝光','exposure',.1,1.6,.01,.52],
+  ['辉光','bloom',0,1.5,.01,.64],
+  ['星空亮度','starLight',0,3,.01,1],
+  ['镜头倾斜','roll',-90,90,.1,-6.4,'°']
+];
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const rad=Math.PI/180;
+const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>';
+
+function start() {
+  const canvas=$('space'), renderer=makeRenderer(canvas);
+  const params={},camera={},target={},meter=Motion.meter();
+  const initial=new URLSearchParams(location.hash.slice(1));
+  let selected=0,manual=false,paused=false,tour=null,clockT=0;
+  let lab=null;
+  let quality=1,scale=1,dirty=true,notifyTimer,idleTimer;
+  const qualityNames=['流畅','自适应','原生','超采样'];
+  function announce(msg) {
+    clearTimeout(notifyTimer);
+    $('notice').textContent=msg; $('notice').hidden=false;
+    notifyTimer=setTimeout(()=>$('notice').hidden=true,2100);
+  }
+  function fatal(msg){$('loading').textContent=msg; $('loading').hidden=false}
+  canvas.addEventListener('webglcontextlost',ev=>{
+    ev.preventDefault(); fatal('图形上下文丢失，等待浏览器恢复…');
+  });
+  canvas.addEventListener('webglcontextrestored',()=>location.reload());
+
+  for(const key of Object.keys(icons)) {
+    if($(key)) $(key).insertAdjacentHTML(key==='views'?'beforeend':'afterbegin',icon(key));
+  }
+  const popups={options:'panel',help:'guide',views:'presets'};
+  function popup(id){
+    for(const [button,panel] of Object.entries(popups)){
+      const open=button===id && $(panel).hidden;
+      $(panel).hidden=!open;
+      $(button).setAttribute('aria-expanded',open);
+    }
+  }
+  for(const key of Object.keys(popups)) $(key).onclick=()=>popup(key);
+  for(const el of document.querySelectorAll('.close')) {
+    el.innerHTML=icon('close'); el.onclick=()=>popup();
+  }
+  function hide(silent=false) {
+    popup(); $('hud').hidden=!$('hud').hidden;
+    if(!silent && $('hud').hidden) announce('按 H 或双击画面恢复界面');
+    else $('notice').hidden=true;
+    wake();
+  }
+  function wake(){
+    clearTimeout(idleTimer);document.body.classList.remove('idle');
+    if($('hud').hidden) idleTimer=setTimeout(()=>document.body.classList.add('idle'),2000);
+  }
+  window.addEventListener('pointermove',wake);
+  $('hide').onclick=()=>hide();
+  canvas.ondblclick=()=>hide();
+  $('full').onclick=async()=>{
+    try {
+      if(document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {announce('当前环境无法进入全屏，请使用 F11')}
+  };
+  document.onfullscreenchange=()=>{
+    const full=!!document.fullscreenElement;
+    $('full').innerHTML=icon(full?'exit':'full');
+    $('full').dataset.tip=(full?'退出全屏':'全屏')+'  F';
+    $('full').setAttribute('aria-label',full?'退出全屏':'全屏');
+  };
+  $('capture').onclick=()=>{
+    draw();
+    canvas.toBlob(blob=>{
+      if(!blob) return announce('图像导出失败');
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(blob);link.download='临界光-'+Date.now()+'.png';
+      link.click(); setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+    },'image/png');
+  };
+
+  function setParam(key,value) {
+    const slider=$(key);
+    if(key==='roll' && tour)target.roll=value;
+    slider.value=value;
+    params[key]=Number(slider.value);
+    slider.style.setProperty('--value',100*(params[key]-slider.min)/(slider.max-slider.min)+'%');
+    $(key+'Value').value=params[key].toFixed(key==='roll'?1:2)+slider.dataset.unit;
+    if(key==='roll' && !tour)target.roll=params.roll;
+    dirty=true;
+  }
+  for(const [label,key,min,max,step,,unit=''] of controls){
+    if(key==='speed'||key==='heat')
+      $('sliders').insertAdjacentHTML('beforeend','<h3>'+(key==='speed'?'吸积盘':'光影与镜头')+'</h3>');
+    $('sliders').insertAdjacentHTML('beforeend',
+      '<label for="'+key+'">'+label+'<output id="'+key+'Value"></output></label>'+
+      '<input type="range" id="'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" data-unit="'+unit+'">');
+    $(key).oninput=()=>{
+      if(key==='roll') manualCamera();
+      setParam(key,+$(key).value);
+    };
+  }
+  function setQuality(i){
+    meter.reset();$('fps').textContent='采样中';quality=i;scale=[.68,1,1,1.5][i];dirty=true;
+    [...$('quality').children].forEach((el,n)=>el.setAttribute('aria-pressed',n===i));
+  }
+  qualityNames.forEach((name,i)=>{
+    const b=document.createElement('button');b.textContent=name;b.onclick=()=>setQuality(i);
+    $('quality').append(b);
+  });
+  function pause(value) {
+    meter.reset();paused=value;
+    if(!paused)$('fps').textContent='采样中';
+    const label=paused?'继续时间':'暂停时间';
+    $('pause').setAttribute('aria-label',label);
+    $('pause').dataset.tip=label+'  空格';
+    $('pause').innerHTML=icon(paused?'play':'pause');
+  }
+  $('pause').onclick=()=>lab?playLab(!lab.running):pause(!paused);
+
+  function showView(){
+    $('views').querySelector('span').textContent=manual?'自由视角':presets[selected][0];
+    [...$('presets').children].forEach((b,i)=>b.setAttribute('aria-pressed',!manual && i===selected));
+  }
+  function manualCamera(){
+    if(tour)Object.assign(target,camera);
+    if(lab)exitLab(false);
+    tour=null; $('auto').setAttribute('aria-pressed',false);
+    if(!manual){manual=true;showView()}
+  }
+  function choose(i,instant=false){
+    manualCamera();
+    selected=(i+presets.length)%presets.length; manual=false;
+    const [,distanceM,pitch,yaw,roll]=presets[selected];
+    const nearest=yaw+360*Math.round(((camera.yaw||0)-yaw)/360);
+    Object.assign(target,{distanceM,pitch,yaw:nearest,roll});
+    if(instant) Object.assign(camera,target);
+    setParam('roll',roll); showView(); popup();dirty=true;
+  }
+  presets.forEach(([name,d,p,y,r],i)=>{
+    const b=document.createElement('button');
+    const rx=Math.min(21,1140/d);
+    b.innerHTML='<svg viewBox="-25 -21 50 42" aria-hidden="true"><g transform="rotate('+r+')">'+
+      '<circle r="'+rx*.57+'"/><ellipse rx="'+rx+'" ry="'+Math.max(1.4,rx*Math.sin(Math.abs(p)*rad))+'"/>'+
+      '<path d="M-'+rx+' 0H'+rx+'" opacity=".55"/></g></svg>'+name+'<kbd>'+(i+1)+'</kbd>';
+    b.onclick=()=>choose(i);$('presets').append(b);
+  });
+  $('next').onclick=()=>choose(selected+1);
+  $('prev').onclick=()=>choose(selected-1);
+  $('auto').onclick=()=>{
+    if(tour) return manualCamera();
+    manualCamera();tour={...camera,t:0};
+    $('auto').setAttribute('aria-pressed',true);
+    popup();
+  };
+  function playLab(running){
+    if(lab.time>=Echo.end && running)lab.time=Echo.begin;
+    lab.running=running;
+    $('playEcho').innerHTML=icon(running?'pause':'play');
+    meter.reset();dirty=true;
+  }
+  function seekLab(t){
+    lab.time=clamp(t,Echo.begin,Echo.end);
+    playLab(false)
+  }
+  function updateLab(){
+    const size=Math.min(innerHeight,innerWidth*1.12);
+    Echo.paths.forEach((ray,i)=>{
+      const marker=$('ray'+i);
+      marker.style.left=innerWidth/2+ray.x*size+'px';
+      marker.style.top=innerHeight/2+ray.y*size+'px';
+    });
+    $('seek').value=lab.time;
+    const f=(lab.time-Echo.begin)/(Echo.end-Echo.begin);
+    $('seek').style.setProperty('--value',100*f+'%');
+    const t=lab.time-Echo.paths[0].delay;
+    $('labClock').value=(t>0?'+':'')+t.toFixed(2);
+  }
+  function exitLab(restore=true){
+    const saved=lab;
+    lab=null;
+    $('lab').hidden=true;
+    $('hud').classList.remove('testing');
+    $('echo').setAttribute('aria-pressed',false);
+    if(restore){
+      Object.assign(camera,saved.camera);Object.assign(target,saved.target);
+      tour=saved.tour;manual=saved.manual;
+      $('auto').setAttribute('aria-pressed',!!tour);
+      showView();
+    }
+    setParam('roll',target.roll);meter.reset();dirty=true;
+  }
+  $('routes').onclick=()=>{
+    const map=$('routeMap');
+    map.hidden=!map.hidden;
+    $('routes').setAttribute('aria-expanded',!map.hidden);
+    $('routes').textContent=map.hidden?'展开光路　＋':'收起光路　−';
+    if(map.hidden)return;
+    Echo.paths.forEach((ray,i)=>{
+      const pts=Echo.trace(ray).map(([x,y])=>[80+4*x,74-4*y]);
+      $('path'+i).setAttribute('d','M'+pts.map(([x,y])=>x.toFixed(2)+' '+y.toFixed(2)).join('L'));
+      $('leg'+i).textContent=(i?'Ⅱ　绕行　':'Ⅰ　直接　')+ray.travel.toFixed(2);
+      $('origin').setAttribute('cx',pts.at(-1)[0]);
+      $('origin').setAttribute('cy',pts.at(-1)[1])
+    })
+  };
+  function enterLab(){
+    popup();
+    lab={camera:{...camera},target:{...target},tour,manual,
+      time:Echo.begin,contrast:true,rate:.25};
+    tour=null;
+    Object.assign(camera,{distanceM:Echo.R,pitch:Echo.pitch,yaw:0,roll:0});
+    Object.assign(target,camera);
+    $('lab').hidden=false;
+    $('hud').classList.add('testing');
+    $('echo').setAttribute('aria-pressed',true);
+    $('contrast').setAttribute('aria-pressed',true);
+    $('rate').textContent='慢放 ¼×';
+    $('gap').textContent=Echo.gap.toFixed(2);
+    $('seek').min=Echo.begin;$('seek').max=Echo.end;
+    Echo.paths.forEach((ray,i)=>{
+      $('mark'+i).style.left=100*(ray.delay-Echo.begin)/(Echo.end-Echo.begin)+'%';
+    });
+    playLab(true);updateLab()
+  }
+  $('echo').onclick=()=>lab?exitLab():enterLab();
+  $('seek').oninput=()=>seekLab(+$('seek').value);
+  $('first').onclick=()=>seekLab(Echo.paths[0].delay);
+  $('second').onclick=()=>seekLab(Echo.paths[1].delay);
+  $('playEcho').onclick=()=>playLab(!lab.running);
+  $('replay').innerHTML=icon('reset');
+  $('replay').onclick=()=>{lab.time=Echo.begin;playLab(true)};
+  $('contrast').onclick=()=>{
+    lab.contrast=!lab.contrast;
+    $('contrast').setAttribute('aria-pressed',lab.contrast);dirty=true
+  };
+  $('rate').onclick=()=>{
+    lab.rate=lab.rate===.25?1:.25;
+    $('rate').textContent=lab.rate===1?'原速 1×':'慢放 ¼×'
+  };
+  function reset(){
+    if(lab)exitLab();
+    for(const [,key,,,,value] of controls)setParam(key,value);
+    setQuality(1);pause(false);clockT=0;choose(0);
+  }
+  $('reset').onclick=reset;
+  reset();
+  choose(clamp(Math.trunc(+initial.get('view')||1),1,5)-1,true);
+  const initialNumber=(k,lo,hi,fallback)=>initial.has(k)&&Number.isFinite(+initial.get(k))?
+    clamp(+initial.get(k),lo,hi):fallback;
+  clockT=initialNumber('t',0,3600,0);
+  if(initial.has('pitch')){
+    target.pitch=camera.pitch=initialNumber('pitch',-89.9,89.9,camera.pitch);
+    manualCamera();
+  }
+  if(initial.has('panel')) popup('options');
+  if(initial.has('quality')) setQuality(Math.trunc(initialNumber('quality',0,3,1)));
+  pause(initial.has('pause'));
+  $('hud').hidden=false;
+  if(initial.has('echo')){
+    enterLab();
+    if(initial.has('paths'))$('routes').click();
+    if(initial.has('peak'))seekLab(Echo.paths[initial.get('peak')==='2'?1:0].delay);
+    else if(initial.has('pause'))playLab(false);
+  }
+  if(initial.has('clean')) hide(true);
+
+  function orbit(dx,dy,z){
+    manualCamera();
+    target.yaw+=dx;target.pitch=clamp(target.pitch+dy,-89.9,89.9);
+    target.distanceM=clamp(target.distanceM*Math.exp(z),30,180);
+  }
+  let drag=null;
+  canvas.onpointerdown=e=>{
+    if(e.button!==0)return;
+    popup();canvas.setPointerCapture(e.pointerId);
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId};
+  };
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    orbit((drag.x-e.clientX)*.24,(e.clientY-drag.y)*.16,0);
+    drag.x=e.clientX;drag.y=e.clientY;
+  };
+  canvas.onlostpointercapture=()=>drag=null;
+  canvas.addEventListener('wheel',e=>{
+    e.preventDefault();orbit(0,0,clamp(e.deltaY*(e.deltaMode ? .034 : .0011),-.32,.32));
+  },{passive:false});
+  const shortcuts={e:'echo',a:'auto',p:'options',f:'full',s:'capture',r:'reset',h:'hide',' ':'pause','?':'help'};
+  const directions={arrowleft:[-5,0,0],arrowright:[5,0,0],arrowup:[0,3,0],arrowdown:[0,-3,0],
+    '+':[0,0,-.09],'=':[0,0,-.09],'-':[0,0,.09]};
+  window.onkeydown=e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey)return;
+    const key=e.key.toLowerCase();
+    if(e.target.tagName==='INPUT' && key.startsWith('arrow'))return;
+    if(directions[key])orbit(...directions[key]);
+    else if(e.repeat)return;
+    else if(key==='escape'){if($('hud').hidden)hide();else if(!$('guide').hidden)popup();else if(lab)exitLab();else popup()}
+    else if(/^[1-5]$/.test(key))choose(+key-1);
+    else if(shortcuts[key]){
+      if(lab&&key==='p')exitLab();
+      if((key==='p'||key==='?'||key==='e')&&$('hud').hidden)hide();
+      $(shortcuts[key]).click();
+    }else return;
+    e.preventDefault();
+  };
+
+  function advance(dt){
+    if(lab){
+      if(lab.running){
+        lab.time=Math.min(Echo.end,lab.time+dt*lab.rate/.15925);
+        if(lab.time>=Echo.end)playLab(false);
+        dirty=true
+      }
+      return
+    }
+    if(!paused){clockT+=dt*params.speed;dirty=true}
+    if(tour) {
+      const [d,p,y,r]=Motion.pose(tour,tour.t+=dt);
+      target.distanceM=d;target.pitch=p;target.yaw=y;
+      if(+$('roll').value!==Math.round(r*10)/10)setParam('roll',r);
+      target.roll=r;
+    }
+    const gain=tour?1:1-Math.exp(-dt*(drag?19:9));
+    for(const k of Object.keys(target)){
+      const delta=target[k]-camera[k];
+      if(delta!==0){
+        camera[k]=Math.abs(delta)<.0001?target[k]:camera[k]+gain*delta;
+        dirty=true;
+      }
+    }
+  }
+  function draw(){
+    const factor=Math.min(devicePixelRatio*scale,4096/Math.max(innerWidth,innerHeight),
+      Math.sqrt(9e6/(innerWidth*innerHeight)));
+    const w=Math.max(1,Math.round(innerWidth*factor)),h=Math.max(1,Math.round(innerHeight*factor));
+    renderer.resize(w,h);
+    const {speed,roll,...visual}=params;
+    if(lab){
+      updateLab();
+      Object.assign(visual,{density:.76,heat:1.08,starLight:.48,exposure:.52,bloom:.64,doppler:1,turbulence:1.16})
+    }
+    renderer.draw({...visual,echoMode:lab?(lab.contrast?2:1):0,arrival:lab?.time||0,clockT,distanceM:camera.distanceM,pitch:camera.pitch*rad,
+      yaw:camera.yaw*rad,roll:camera.roll*rad});
+    function update(el,s){if(el.textContent!==s)el.textContent=s}
+    update($('rangeM'),camera.distanceM.toFixed(1));
+    update($('altitude'),camera.pitch.toFixed(1)+'°');
+    update($('resolution'),w+' × '+h);
+    dirty=false;
+  }
+  let last=0, readyAt=0;
+  window.addEventListener('resize',()=>{meter.reset();dirty=true});
+  document.addEventListener('visibilitychange',()=>{last=readyAt=0;meter.reset();dirty=true});
+  function frame(now){
+    if(!document.hidden){
+      const dt=last?Math.min(.15,(now-last)/1000):0;
+      last=now; advance(dt);
+      const active=dirty;
+      if(active)draw();
+      if(!readyAt)readyAt=now+1000;
+      if(now>=readyAt){
+        const sample=meter.tick(now,active,quality===1,scale);
+        if(sample){
+          if($('fps').textContent!==sample.text)$('fps').textContent=sample.text;
+          scale=sample.scale;
+        }else if(active&&$('fps').textContent==='静止'){
+          $('fps').textContent='采样中';
+        }
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+  draw(); $('loading').hidden=true;
+  requestAnimationFrame(frame);
+}
+try { start() } catch(error) { $('loading').textContent=error.message; console.error(error) }
+</script>
+</body>
+</html>
