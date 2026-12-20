@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>临界光 · 同机位对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#07090d;color:#ede9e2;font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif;color-scheme:dark}
+main{width:min(94vw,1540px);margin:auto;padding:2.7vh 0}
+header,nav,footer,.modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,footer{justify-content:space-between}h1{font:24px "Songti SC",SimSun,serif;letter-spacing:.12em;margin:0}
+small{color:#e5c28d;letter-spacing:.26em;font:11px Georgia}
+button,a{background:transparent;color:#c0c1c6;text-decoration:none;border:1px solid transparent;padding:7px 14px;font:inherit;cursor:pointer;border-radius:24px}
+a{border-color:#635641;color:#eccd9f}
+button[aria-pressed=true],button:hover,a:hover{background:#25221f;color:#f1cf9e}
+nav{margin:18px 0 10px}output{margin-left:auto;font-size:13px;color:#b2b6c0;font-variant-numeric:tabular-nums}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:50%;width:100%;background:#040406}
+img{position:absolute;width:100%;height:100%;inset:0;pointer-events:none;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+.handle{position:absolute;top:0;bottom:0;width:1px;background:#ffe1af99;left:var(--split)}
+.handle::before{content:"‹　›";white-space:nowrap;color:#f0ca90;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font:18px/36px Georgia;width:36px;text-align:center;border:1px solid #e5c28d77;background:#101014cc;border-radius:50%}
+label{position:absolute;top:18px;font:13px Georgia;letter-spacing:.12em;color:#f6deb9;background:#090b10bb;padding:6px 12px;border-radius:16px}
+#left{left:18px}#right{right:18px}
+input{margin:0;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none}
+figure:focus-within{outline:1px solid #e5c28d}footer{margin-top:14px;color:#a2a5ad;font-size:13px}
+@media(min-width:900px){main{max-width:max(900px,calc((100vh - 205px)*16/9))}}
+@media(max-width:680px){button,a{padding:5px 8px}h1{font-size:19px}output{margin:0}}
+</style>
+<main>
+<header><div><small>G A R G A N T U A　 /　 0 1　＋　0 2</small><h1>临界光　同机位对照</h1></div>
+<a href="../dist/Gargantua.html">打开观测台　↗</a></header>
+<nav id="views"></nav>
+<figure id="stage">
+<img id="after" alt="第二版"><img id="before" alt="初版">
+<label id="left" for="split">V1</label><label id="right" for="split">V2</label>
+<div class="handle"></div>
+<input type="range" min="0" max="100" value="50" id="split" aria-label="左右拖动对比初版和新版">
+</figure>
+<footer><div class="modes"><button>仅 V1</button><button>分屏</button><button>仅 V2</button></div>
+<span>拖动分界线　·　数字键 1–6 选机位　·　左右方向键切换版本</span></footer>
+</main>
+<script>
+const items=[
+ ['opening','临界掠影',0,62,3.3],['polar','高轨俯瞰',14,96,58],['near','光环特写',3.2,36,9],
+ ['below','盘下回望',12,72,-17],['far','深空远眺',90,143,24],['edge','赤道侧视',5,62,0]
+];
+const $=id=>document.getElementById(id);
+const modes=[...document.querySelectorAll('.modes button')];
+const info=document.createElement('output');
+function choose(i){
+  const [key,,t,r,p]=items[i];
+  $('before').src='V1-'+key+'.png';$('after').src='V2-'+key+'.png';
+  info.textContent='1920 × 1080　·　曝光 0.52　·　'+r+' Rg　·　'+p+'°　·　'+t+' s';
+  document.querySelectorAll('nav button').forEach((b,n)=>b.setAttribute('aria-pressed',n===i))
+}
+function show(f){
+  $('stage').style.setProperty('--split',f+'%');$('split').value=f;
+  $('left').hidden=f<10;$('right').hidden=f>90;
+  document.querySelector('.handle').hidden=f===0||f===100;
+  modes.forEach((b,i)=>b.setAttribute('aria-pressed',(f===0?2:f===100?0:1)===i))
+}
+items.forEach((item,i)=>{
+ const b=document.createElement('button');b.textContent=item[1];b.onclick=()=>choose(i);$('views').append(b)
+});
+$('views').append(info);
+modes.forEach((b,i)=>b.onclick=()=>show(100-i*50));
+$('split').oninput=()=>show(+$('split').value);
+document.onkeydown=e=>{
+ if(e.altKey||e.metaKey||e.ctrlKey)return;
+ if(/^[1-6]$/.test(e.key))choose(+e.key-1);
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();show(e.key==='ArrowLeft'?100:0)
+ }
+};
+choose(0);show(50);
+</script></html>
