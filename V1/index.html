@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>临界光 · GARGANTUA</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<canvas id="space" aria-label="可拖动旋转、滚轮缩放的黑洞模拟"></canvas>
+<div id="loading" role="status">正在计算光线路径…</div>
+<div id="hud" hidden>
+  <header>
+    <div class="brand">
+      <svg viewBox="-32 -28 64 56" aria-hidden="true" class="mark">
+        <g transform="rotate(-22)">
+          <circle r="17" stroke-width="1.5"/><circle r="13" stroke-opacity=".45"/>
+          <path d="M-16-4C-44-2-29 5 0 5S44-2 16-4" stroke-width="1.7"/>
+          <path d="M-28 1Q0 -3 28 1M-18 2L18 2" stroke-width=".8"/>
+        </g>
+      </svg>
+      <div><h1>临界光</h1><small>GARGANTUA</small></div>
+    </div>
+    <nav class="tools glass" aria-label="显示与工具">
+      <button id="help" data-tip="操作指南  ?" aria-label="操作指南"></button>
+      <button id="capture" data-tip="保存画面  S" aria-label="保存画面"></button>
+      <i></i>
+      <button id="hide" data-tip="隐藏界面  H" aria-label="隐藏界面"></button>
+      <button id="full" data-tip="全屏  F" aria-label="全屏"></button>
+    </nav>
+  </header>
+  <footer>
+    <div id="meters">
+      <div><span>观测距离</span><b id="rangeM"></b> <em>R<sub>g</sub></em></div>
+      <i></i>
+      <div><span>仰角</span><b id="altitude"></b></div>
+    </div>
+    <nav class="dock glass" aria-label="时间与视角">
+      <button id="pause" data-tip="暂停时间  空格" aria-label="暂停时间"></button>
+      <button id="auto" aria-pressed="false" data-tip="切换自动运镜  A">自动运镜</button>
+      <i></i>
+      <button id="prev" aria-label="上一视角"></button>
+      <button id="views" aria-expanded="false" aria-controls="presets"><span>临界掠影</span></button>
+      <button id="next" aria-label="下一视角"></button>
+      <i></i>
+      <button id="reset" data-tip="恢复初始设置  R" aria-label="恢复初始设置"></button>
+    </nav>
+    <button id="options" class="glass" aria-expanded="false" aria-controls="panel">观测参数</button>
+  </footer>
+  <section id="presets" class="glass" hidden aria-label="预设视角"></section>
+  <section id="panel" class="glass" hidden aria-label="观测参数">
+    <div class="title"><h2>观测参数</h2><button class="close" aria-label="关闭参数"></button></div>
+    <div id="sliders"></div>
+    <h3>渲染画质</h3>
+    <div id="quality"></div>
+    <div class="status"><span id="resolution"></span><span id="fps"></span></div>
+  </section>
+  <section id="guide" class="glass" hidden aria-label="操作指南">
+    <div class="title"><h2>操作指南</h2><button class="close" aria-label="关闭指南"></button></div>
+    <p>拖动星空改变视角，滚轮调节距离。双击画面切换界面。手动调整镜头会结束自动运镜。</p>
+    <dl>
+      <dt>暂停或继续盘面演化</dt><dd>空格</dd>
+      <dt>预设视角</dt><dd>1 – 5</dd>
+      <dt>旋转及缩放</dt><dd>方向键　＋ / −</dd>
+      <dt>自动运镜</dt><dd>A</dd>
+      <dt>参数面板</dt><dd>P</dd>
+      <dt>隐藏或显示界面</dt><dd>H</dd>
+      <dt>全屏</dt><dd>F</dd>
+      <dt>保存无界面画面</dt><dd>S</dd>
+      <dt>恢复初始设置</dt><dd>R</dd>
+    </dl>
+    <p>距离以引力半径 R<sub>g</sub> = GM/c² 计。仰角相对盘面测量。亮侧的气体正朝向观测者运动。</p>
+  </section>
+</div>
+<div id="notice" role="status" hidden></div>
+<script src="src/orbits.js"></script>
+<script src="src/fields.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
